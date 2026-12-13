@@ -110,7 +110,7 @@ def coherence_score(response):
     total = len(bigrams)
     return unique / total if total > 0 else 0.0
 
-def run_ablation_test(model, tokenizer, ablate_layers, label):
+def run_ablation_test(model, tokenizer, ablate_layers, label, layers):
     """Run test with specific layers zeroed out"""
     print(f"\n{'='*60}")
     print(f"Testing: {label} (ablate layers: {ablate_layers[:10]}{'...' if len(ablate_layers)>10 else ''})")
@@ -128,17 +128,6 @@ def run_ablation_test(model, tokenizer, ablate_layers, label):
                 hidden[:, :, :] = 0  # Zero out this layer's output
             return output
         return hook
-
-    # Get transformer layers - Gemma4Unified structure
-    if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
-        # Gemma4UnifiedForCausalLM -> model.language_model.model.layers
-        layers = model.model.language_model.model.layers
-    elif hasattr(model, 'model') and hasattr(model.model, 'layers'):
-        layers = model.model.layers
-    elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
-        layers = model.transformer.h
-    else:
-        raise AttributeError("Cannot find transformer layers")
 
     for idx in ablate_layers:
         if idx < len(layers):
@@ -194,12 +183,24 @@ def main():
     print("=" * 60)
 
     model, tokenizer = load_model()
+
+    # Get transformer layers - Gemma4Unified structure
+    if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
+        # Gemma4UnifiedForCausalLM -> model.language_model.model.layers
+        layers = model.model.language_model.model.layers
+    elif hasattr(model, 'model') and hasattr(model.model, 'layers'):
+        layers = model.model.layers
+    elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
+        layers = model.transformer.h
+    else:
+        raise AttributeError("Cannot find transformer layers")
+
     print(f"Model loaded: {len(layers)} transformer layers")
 
     all_results = {}
 
     for label, layer_range in ABLATION_RANGES.items():
-        result = run_ablation_test(model, tokenizer, layer_range, label)
+        result = run_ablation_test(model, tokenizer, layer_range, label, layers)
         all_results[label] = result
 
         # Save intermediate
