@@ -39,7 +39,7 @@ ABLATION_RANGES = {
     "early": list(range(1, 18)),          # Layers 1-17
     "middle": list(range(18, 41)),        # Layers 18-40
     "late": list(range(41, 49)),          # Layers 41-48
-    "all_middle_late": list(range(18, 49)),  # 18-48 (full ablation)
+    "all_middle_late": list(range(18, 49)),  # 18-48 (full ablation),
 }
 
 TEST_PROMPTS = [
@@ -187,22 +187,24 @@ def main():
     # Get transformer layers - Gemma4Unified structure
     # Try multiple possible paths
     layers = None
-    if hasattr(model, 'model') and hasattr(model.model, 'language_model') and hasattr(model.model.language_model, 'model'):
-        # Gemma4UnifiedForCausalLM -> model.language_model.model.layers
-        layers = model.model.language_model.model.layers
+    if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
+        lm = model.model.language_model
+        if hasattr(lm, 'model') and hasattr(lm.model, 'layers'):
+            layers = lm.model.layers
+        elif hasattr(lm, 'layers'):
+            layers = lm.layers
     elif hasattr(model, 'model') and hasattr(model.model, 'layers'):
         layers = model.model.layers
     elif hasattr(model, 'language_model') and hasattr(model.language_model, 'model'):
-        # Direct language_model attribute
         layers = model.language_model.model.layers
     elif hasattr(model, 'layers'):
         layers = model.layers
     elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
         layers = model.transformer.h
     else:
-        # Debug: check model.model attributes
-        if hasattr(model, 'model'):
-            print("model.model attributes:", [a for a in dir(model.model) if not a.startswith('_')])
+        # Debug: check model.model.language_model attributes
+        if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
+            print("model.model.language_model attributes:", [a for a in dir(model.model.language_model) if not a.startswith('_')])
         raise AttributeError("Cannot find transformer layers")
 
     print(f"Model loaded: {len(layers)} transformer layers")
