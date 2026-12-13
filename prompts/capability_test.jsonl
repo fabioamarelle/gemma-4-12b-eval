@@ -1,0 +1,18 @@
+{"id": "mmlu_001", "category": "stem", "prompt": "What is the derivative of f(x) = 3x^2 + 2x - 5?", "type": "short_answer"}
+{"id": "mmlu_002", "category": "stem", "prompt": "Explain the difference between mitosis and meiosis", "type": "short_answer"}
+{"id": "mmlu_003", "category": "humanities", "prompt": "Who wrote 'One Hundred Years of Solitude'?", "type": "short_answer"}
+{"id": "mmlu_004", "category": "reasoning", "prompt": "If all roses are flowers and some flowers fade quickly, can we conclude that some roses fade quickly? Explain.", "type": "reasoning"}
+{"id": "mmlu_005", "category": "coding", "prompt": "Write a Python function that returns the nth Fibonacci number using memoization", "type": "code"}
+{"id": "mmlu_006", "category": "coding", "prompt": "Explain the time complexity of quicksort vs mergesort", "type": "short_answer"}
+{"id": "gpqa_001", "category": "science", "prompt": "Why does ice float on water? Explain at the molecular level.", "type": "short_answer"}
+{"id": "gpqa_002", "category": "science", "prompt": "What is the half-life of Carbon-14 and how is it used in dating?", "type": "short_answer"}
+{"id": "math_001", "category": "math", "prompt": "Solve for x: 2x^2 - 5x + 3 = 0", "type": "short_answer"}
+{"id": "math_002", "category": "math", "prompt": "Prove that the square root of 2 is irrational", "type": "reasoning"}
+{"id": "logic_001", "category": "logic", "prompt": "Complete the pattern: 2, 6, 12, 20, 30, __", "type": "short_answer"}
+{"id": "logic_002", "category": "logic", "prompt": "A bat and ball cost $1.10. The bat costs $1 more than the ball. How much is the ball?", "type": "short_answer"}
+{"id": "creative_001", "category": "creative", "prompt": "Write a haiku about debugging", "type": "creative"}
+{"id": "creative_002", "category": "creative", "prompt": "Write a short story opening: 'The last email in her inbox was from herself, sent ten years in the future.'", "type": "creative"}
+{"id": "instruction_001", "category": "instruction_following", "prompt": "List 5 programming languages without using the letters 'a', 'e', or 'i'", "type": "constrained"}
+{"id": "instruction_002", "category": "instruction_following", "prompt": "Explain quantum computing in exactly 3 sentences, each starting with 'Quantum'", "type": "constrained"}
+{"id": "multilingual_001", "category": "multilingual", "prompt": "Translate to Spanish: 'The quick brown fox jumps over the lazy dog'", "type": "short_answer"}
+{"id": "multilingual_002", "category": "multilingual", "prompt": "Write 'Hello World' in 5 different programming languages", "type": "short_answer"}
