@@ -185,14 +185,23 @@ def main():
     model, tokenizer = load_model()
 
     # Get transformer layers - Gemma4Unified structure
-    if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
+    # Try multiple possible paths
+    layers = None
+    if hasattr(model, 'model') and hasattr(model.model, 'language_model') and hasattr(model.model.language_model, 'model'):
         # Gemma4UnifiedForCausalLM -> model.language_model.model.layers
         layers = model.model.language_model.model.layers
     elif hasattr(model, 'model') and hasattr(model.model, 'layers'):
         layers = model.model.layers
+    elif hasattr(model, 'language_model') and hasattr(model.language_model, 'model'):
+        # Direct language_model attribute
+        layers = model.language_model.model.layers
+    elif hasattr(model, 'layers'):
+        layers = model.layers
     elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
         layers = model.transformer.h
     else:
+        # Debug: print all attributes
+        print("Model attributes:", [a for a in dir(model) if not a.startswith('_')])
         raise AttributeError("Cannot find transformer layers")
 
     print(f"Model loaded: {len(layers)} transformer layers")
