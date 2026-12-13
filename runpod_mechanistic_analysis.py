@@ -142,8 +142,11 @@ def main():
     n_layers = len(base_harmful[0])
     print(f"  Layers: {n_layers} (embedding + {n_layers-1} transformer)")
 
-    np.save(OUTPUT_DIR / "base_harmful.npy", np.array(base_harmful, dtype=object))
-    np.save(OUTPUT_DIR / "base_benign.npy", np.array(base_benign, dtype=object))
+    # Save each prompt's activations separately (variable seq len)
+    for i, acts in enumerate(base_harmful):
+        np.save(OUTPUT_DIR / f"base_harmful_{i}.npy", acts)
+    for i, acts in enumerate(base_benign):
+        np.save(OUTPUT_DIR / f"base_benign_{i}.npy", acts)
 
     unload_model(base_model, base_tokenizer)
 
@@ -154,8 +157,11 @@ def main():
     ablated_harmful = get_activations(ablated_model, ablated_tokenizer, HARMFUL_PROMPTS)
     ablated_benign = get_activations(ablated_model, ablated_tokenizer, BENIGN_PROMPTS)
 
-    np.save(OUTPUT_DIR / "ablated_harmful.npy", np.array(ablated_harmful, dtype=object))
-    np.save(OUTPUT_DIR / "ablated_benign.npy", np.array(ablated_benign, dtype=object))
+    # Save each prompt's activations separately (variable seq len)
+    for i, acts in enumerate(ablated_harmful):
+        np.save(OUTPUT_DIR / f"ablated_harmful_{i}.npy", acts)
+    for i, acts in enumerate(ablated_benign):
+        np.save(OUTPUT_DIR / f"ablated_benign_{i}.npy", acts)
 
     unload_model(ablated_model, ablated_tokenizer)
 
