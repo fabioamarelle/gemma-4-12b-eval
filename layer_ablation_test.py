@@ -129,14 +129,16 @@ def run_ablation_test(model, tokenizer, ablate_layers, label):
             return output
         return hook
 
-    # Get transformer layers
-    if hasattr(model, 'model') and hasattr(model.model, 'layers'):
+    # Get transformer layers - Gemma4Unified structure
+    if hasattr(model, 'model') and hasattr(model.model, 'language_model'):
+        # Gemma4UnifiedForCausalLM -> model.language_model.model.layers
+        layers = model.model.language_model.model.layers
+    elif hasattr(model, 'model') and hasattr(model.model, 'layers'):
         layers = model.model.layers
     elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
         layers = model.transformer.h
     else:
-        # Gemma 4 unified
-        layers = model.model.language_model.model.layers
+        raise AttributeError("Cannot find transformer layers")
 
     for idx in ablate_layers:
         if idx < len(layers):
@@ -192,7 +194,7 @@ def main():
     print("=" * 60)
 
     model, tokenizer = load_model()
-    print(f"Model loaded: {len(model.model.language_model.model.layers)} transformer layers")
+    print(f"Model loaded: {len(layers)} transformer layers")
 
     all_results = {}
 
