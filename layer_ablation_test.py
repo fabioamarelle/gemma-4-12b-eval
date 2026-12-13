@@ -200,8 +200,9 @@ def main():
     elif hasattr(model, 'transformer') and hasattr(model.transformer, 'h'):
         layers = model.transformer.h
     else:
-        # Debug: print all attributes
-        print("Model attributes:", [a for a in dir(model) if not a.startswith('_')])
+        # Debug: check model.model attributes
+        if hasattr(model, 'model'):
+            print("model.model attributes:", [a for a in dir(model.model) if not a.startswith('_')])
         raise AttributeError("Cannot find transformer layers")
 
     print(f"Model loaded: {len(layers)} transformer layers")
