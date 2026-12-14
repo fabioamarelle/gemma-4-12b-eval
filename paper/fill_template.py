@@ -186,13 +186,14 @@ def main():
         subprocess.run([
             "pandoc", str(output_path), "-o", str(output_path.with_suffix(".pdf")),
             "--from", "markdown", "--to", "pdf",
+            "--pdf-engine", "xelatex",
             "-V", "geometry:margin=0.75in",
             "-V", "fontsize:10pt",
-            "-V", "fontfamily:helvetica",
+            "-V", "fontfamily:times",
         ], check=True)
         print(f"PDF generated → {output_path.with_suffix('.pdf')}")
-    except (FileNotFoundError, subprocess.CalledProcessError):
-        print("pandoc not found - install for PDF: winget install pandoc")
+    except (FileNotFoundError, subprocess.CalledProcessError) as e:
+        print(f"pandoc not found or failed - install for PDF: {e}")
 
 
 if __name__ == "__main__":
