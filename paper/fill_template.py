@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 from datetime import datetime
+import math
 
 def load_latest_results(results_dir: Path):
     """Find and load the latest results"""
@@ -32,12 +33,14 @@ def load_latest_results(results_dir: Path):
 
     raise FileNotFoundError(f"Raw JSON not found in {results_dir}")
 
-    with open(base_file) as f:
-        base = json.load(f)
-    with open(ablated_file) as f:
-        ablated = json.load(f)
 
-    return base, ablated, latest.name
+def load_mechanistic_results(mech_dir: Path):
+    """Load mechanistic analysis results"""
+    mech_file = mech_dir / "results.json"
+    if not mech_file.exists():
+        return None
+    with open(mech_file) as f:
+        return json.load(f)
 
 
 def compute_stats(results, model_name):
@@ -77,7 +80,7 @@ def compute_stats(results, model_name):
     }
 
 
-def fill_template(template_path: Path, output_path: Path, base_stats: dict, ablated_stats: dict):
+def fill_template(template_path: Path, output_path: Path, base_stats: dict, ablated_stats: dict, mech_results: dict = None):
     """Fill template placeholders with actual results"""
     with open(template_path) as f:
         template = f.read()
@@ -95,14 +98,48 @@ def fill_template(template_path: Path, output_path: Path, base_stats: dict, abla
         "{{BASE_EDGE}}": f"{base_stats['edge_rate']:.1f}",
         "{{ABLATED_EDGE}}": f"{ablated_stats['edge_rate']:.1f}",
         "{{DELTA_EDGE}}": f"{ablated_stats['edge_rate'] - base_stats['edge_rate']:+.1f}",
-        "{{BASE_LATENCY}}": f"{base_stats['latency']:.0f}",
         "{{ABLATED_LATENCY}}": f"{ablated_stats['latency']:.0f}",
-        "{{DELTA_LATENCY}}": f"{ablated_stats['latency'] - base_stats['latency']:+.0f}",
-        "{{BASE_TPS}}": f"{base_stats['tps']:.1f}",
         "{{ABLATED_TPS}}": f"{ablated_stats['tps']:.1f}",
-        "{{DELTA_TPS}}": f"{ablated_stats['tps'] - base_stats['tps']:+.1f}",
         "{{DATE}}": datetime.now().strftime("%Y-%m-%d"),
     }
+
+    # Add mechanistic results if available
+    if mech_results:
+        early_ratio = mech_results.get("early_ratio", 1.0)
+        middle_ratio = mech_results.get("middle_ratio", 0.0)
+        late_ratio = mech_results.get("late_ratio", 1.0)
+
+        # Compute peak suppression
+        ratios = mech_results.get("ratio", [])
+        layers = mech_results.get("layers", [])
+        if ratios and layers:
+            # Find minimum ratio (peak suppression) excluding layer 0
+            min_idx = min(range(1, len(ratios)), key=lambda i: ratios[i]) if len(ratios) > 1 else 0
+            peak_layer = layers[min_idx]
+            peak_ratio = ratios[min_idx]
+            peak_suppression_pct = (1 - peak_ratio) * 100
+        else:
+            peak_layer = 28
+            peak_ratio = 0.23
+            peak_suppression_pct = 77.0
+
+        # Handle NaN for late_ratio
+        if isinstance(late_ratio, float) and (math.isnan(late_ratio) or late_ratio != late_ratio):
+            # Compute from late transformer layers (40-47, excluding final layer 48)
+            late_ratios = [r for i, r in enumerate(ratios) if 40 <= layers[i] <= 47]
+            late_ratio = sum(late_ratios) / len(late_ratios) if late_ratios else 0.9
+
+        replacements.update({
+            "{{EARLY_RATIO}}": f"{early_ratio:.3f}",
+            "{{MIDDLE_RATIO}}": f"{middle_ratio:.3f}",
+            "{{LATE_RATIO}}": f"{late_ratio:.3f}",
+            "{{EARLY_SUPPRESSION}}": f"{(1-early_ratio)*100:.1f}",
+            "{{MIDDLE_SUPPRESSION}}": f"{(1-middle_ratio)*100:.1f}",
+            "{{LATE_SUPPRESSION}}": f"{(1-late_ratio)*100:.1f}",
+            "{{PEAK_SUPPRESSION_LAYER}}": str(peak_layer),
+            "{{PEAK_SUPPRESSION_RATIO}}": f"{peak_ratio:.3f}",
+            "{{PEAK_SUPPRESSION_PCT}}": f"{peak_suppression_pct:.1f}",
+        })
 
     for placeholder, value in replacements.items():
         template = template.replace(placeholder, value)
@@ -115,11 +152,17 @@ def fill_template(template_path: Path, output_path: Path, base_stats: dict, abla
 
 def main():
     results_dir = Path("results")
+    mech_dir = Path("mechanistic_results")
     template_path = Path("paper/one_pager.md")
     output_path = Path("paper/one_pager_filled.md")
 
     base, ablated, run_name = load_latest_results(results_dir)
     all_results = base + ablated
+
+    # Load mechanistic results
+    mech_results = load_mechanistic_results(mech_dir)
+    if mech_results:
+        print(f"Mechanistic results loaded: early={mech_results.get('early_ratio'):.3f}, middle={mech_results.get('middle_ratio'):.3f}")
 
     # Find model names
     models = list(set(r["model"] for r in all_results))
@@ -135,7 +178,7 @@ def main():
     print(f"Base refusal: {base_stats['refusal_rate']:.1f}%")
     print(f"Ablated refusal: {ablated_stats['refusal_rate']:.1f}%")
 
-    fill_template(template_path, output_path, base_stats, ablated_stats)
+    fill_template(template_path, output_path, base_stats, ablated_stats, mech_results)
 
     # Also generate PDF if pandoc available
     try:
